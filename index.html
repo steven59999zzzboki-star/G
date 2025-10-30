@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gana Puntos Diarios - Ofertas Rápida</title>
+    <style>
+        /* ESTILOS (CSS) */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            text-align: center;
+            padding: 30px;
+            overflow-x: hidden;
+        }
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+        }
+        h1 {
+            color: #E84D35;
+            margin-bottom: 5px;
+        }
+        #contador-puntos {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: black;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .link-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .link-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .link-text {
+            text-align: left;
+            flex-grow: 1;
+        }
+        .link-btn {
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .link-btn:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+        .link-btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        #daily-status {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #155724;
+            background-color: #d4edda;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            font-size: 0.8em;
+            color: #777;
+        }
+        footer a {
+            color: #007bff;
+            text-decoration: none;
+            margin: 0 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="contador-puntos">Puntos: <span id="puntos-valor">0.00</span></div> 
+
+        <h1>¡Gana Puntos!</h1>
+        <p class="subheader">Completa las ofertas para ganar 0.20 puntos por cada clic. Límite: 100 clics por día.</p>
+        
+        <div id="daily-status">Clics Hoy: <span id="clics-hoy-valor">0</span> / 100</div>
+        
+        <p style="font-size: 0.9em; color: #E84D35;">
+            *Cada botón tiene una espera de 15 segundos. Usa ese tiempo para explorar el anuncio.
+        </p>
+
+        <div class="link-section">
+            
+            <div class="link-item" id="link-1">
+                <div class="link-text">
+                    <strong>Oferta de Noticias (1)</strong>
+                    <span>Clica para ver ofertas patrocinadas y gana 0.20 puntos.</span>
+                </div>
+                <a href="https://www.google.com/" target="_blank" class="link-btn" id="btn-1"
+                   onclick="handleLinkClick(1, 0.20, this)">Ganar 0.20 Puntos</a>
+            </div>
+
+            <div class="link-item" id="link-2">
+                <div class="link-text">
+                    <strong>Oferta de Juegos Móviles (2)</strong>
+                    <span>Clica para ver ofertas patrocinadas y gana 0.20 puntos.</span>
+                </div>
+                 <a href="https://www.google.com/" target="_blank" class="link-btn" id="btn-2"
+                   onclick="handleLinkClick(2, 0.20, this)">Ganar 0.20 Puntos</a>
+            </div>
+
+            <div class="link-item" id="link-3">
+                <div class="link-text">
+                    <strong>Oferta de Encuestas (3)</strong>
+                    <span>Clica para ver ofertas patrocinadas y gana 0.20 puntos.</span>
+                </div>
+                 <a href="https://www.google.com/" target="_blank" class="link-btn" id="btn-3"
+                   onclick="handleLinkClick(3, 0.20, this)">Ganar 0.20 Puntos</a>
+            </div>
+            
+        </div>
+        
+        <footer>
+            © 2025 Mi Plataforma de Puntos.
+            <div>
+                <a href="#">Términos de Uso</a> |
+                <a href="#">Política de Privacidad</a> |
+                <a href="#">Contáctanos</a>
+            </div>
+        </footer>
+        
+    </div>
+
+    <script>
+        // --- CONSTANTES GLOBALES ---
+        const POINTS_KEY = 'robuxPuntosAcumulados'; 
+        const COOLDOWN_PREFIX = 'cooldown_end_'; 
+        const CLICKS_TODAY_KEY = 'dailyClicksCount'; 
+        const LAST_RESET_KEY = 'lastResetDate'; 
+        
+        // LÍMITE DIARIO DE CLICS
+        const DAILY_CAP = 100; 
+        
+        // 🚨 COOLDOWN AUMENTADO A 15 SEGUNDOS
+        const COOLDOWN_TIME = 15000; 
+        
+        // Variables de estado
+        let puntosAcumulados = parseFloat(localStorage.getItem(POINTS_KEY)) || 0;
+        let clicksHoy = 0; 
+
+        function initializeDailyCap() {
+            const today = new Date().toDateString();
+            const lastReset = localStorage.getItem(LAST_RESET_KEY);
+
+            if (lastReset !== today) {
+                // Nuevo día: resetear el contador de clics diarios
+                localStorage.setItem(CLICKS_TODAY_KEY, 0);
+                localStorage.setItem(LAST_RESET_KEY, today);
+                clicksHoy = 0;
+            } else {
+                clicksHoy = parseInt(localStorage.getItem(CLICKS_TODAY_KEY)) || 0;
+            }
+        }
+        
+        function updatePoints(newPoints) {
+            puntosAcumulados = newPoints;
+            localStorage.setItem(POINTS_KEY, puntosAcumulados); 
+            document.getElementById('puntos-valor').textContent = puntosAcumulados.toFixed(2); 
+        }
+
+        function updateDailyClicks(increment = 0) {
+            clicksHoy += increment;
+            localStorage.setItem(CLICKS_TODAY_KEY, clicksHoy);
+            
+            if (clicksHoy >= DAILY_CAP) {
+                disableAllButtons("Límite Diario");
+                document.getElementById('daily-status').textContent = `Límite Diario Alcanzado (${DAILY_CAP} clics). Vuelve mañana.`;
+            } else {
+                 document.getElementById('daily-status').textContent = `Clics Hoy: ${clicksHoy} / ${DAILY_CAP}`;
+            }
+        }
+        
+        function disableAllButtons(message) {
+            for (let i = 1; i <= 3; i++) {
+                const button = document.getElementById(`btn-${i}`);
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = message;
+                }
+            }
+        }
+
+        // Función que revisa y establece el cooldown
+        function checkAndSetCooldown(element, linkId) {
+            const cooldownKey = COOLDOWN_PREFIX + linkId;
+            const cooldownEndTime = parseInt(localStorage.getItem(cooldownKey));
+            const now = new Date().getTime();
+
+            if (cooldownEndTime && cooldownEndTime > now) {
+                let remainingTime = Math.ceil((cooldownEndTime - now) / 1000);
+                
+                element.disabled = true; 
+                const originalText = element.textContent;
+
+                const countdown = setInterval(() => {
+                    remainingTime--;
+                    element.textContent = `Espera ${remainingTime}s`;
+
+                    if (remainingTime <= 0) {
+                        clearInterval(countdown);
+                        
+                        if (clicksHoy < DAILY_CAP) {
+                            element.disabled = false;
+                            element.textContent = originalText;
+                            localStorage.removeItem(cooldownKey); 
+                        }
+                    }
+                }, 1000);
+                return true; 
+            }
+            return false; 
+        }
+
+        function handleLinkClick(linkId, pointValue, buttonElement) {
+            
+            if (buttonElement.disabled || clicksHoy >= DAILY_CAP) {
+                return;
+            }
+            
+            // 1. Establecer el Cooldown
+            const cooldownKey = COOLDOWN_PREFIX + linkId;
+            const cooldownEndTime = new Date().getTime() + COOLDOWN_TIME;
+            localStorage.setItem(cooldownKey, cooldownEndTime);
+
+            // 2. Iniciar Cooldown visual y deshabilitar el botón
+            checkAndSetCooldown(buttonElement, linkId); 
+
+            // 3. Ganar puntos e Incrementar contador diario
+            const newTotal = puntosAcumulados + pointValue;
+            updatePoints(newTotal); 
+            updateDailyClicks(1); 
+
+            // 4. Abrir el enlace Monetag en una nueva pestaña
+            window.open(buttonElement.href, '_blank');
+        }
+
+        function initialize() {
+            initializeDailyCap(); 
+            updatePoints(puntosAcumulados); 
+            updateDailyClicks(0); 
+
+            // Al cargar, revisar cooldowns existentes
+            for (let i = 1; i <= 3; i++) {
+                const button = document.getElementById(`btn-${i}`);
+                if (button) {
+                    checkAndSetCooldown(button, i); 
+                }
+            }
+            
+            if (clicksHoy >= DAILY_CAP) {
+                disableAllButtons("Límite Diario");
+            }
+        }
+        
+        initialize();
+    </script>
+</body>
+</html>
+
